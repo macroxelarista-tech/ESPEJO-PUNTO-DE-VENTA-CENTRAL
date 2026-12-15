@@ -1,0 +1,120 @@
+name: Actualizar visor PV 1.0.19
+on:
+  push:
+    paths:
+      - '.github/workflows/actualizar-visor-1.0.19.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  actualizar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aplicar cambios puntuales al visor existente
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          p=Path('docs/index.html')
+          s=p.read_text(encoding='utf-8')
+          if "compatibleDesktop:'1.0.19'" in s:
+              print('Actualizacion ya aplicada')
+              raise SystemExit(0)
+          if subprocess.check_output(['git','hash-object',str(p)],text=True).strip()!='cb80a58093a3c0f90499b25206bac5ec1449df68':
+              raise SystemExit('El visor ha cambiado: no se sobrescribe.')
+          original=s
+          def change(a,b):
+              global s
+              if s.count(a)!=1: raise ValueError('No se encontro una coincidencia exacta: '+a[:90])
+              s=s.replace(a,b,1)
+          helper="""    function avisosImpuestosFacturacion(venta=null) {
+                if(!venta)return [];
+                const productos=Array.isArray(venta.productos)?venta.productos:[];
+                const avisos=[];
+                const pendientes=Math.max(Number(venta.perfilesPendientes||0)||0,productos.filter(p=>{
+                  const iva=String(p.ivaTipo||'').toUpperCase(),ieps=String(p.iepsTipo||'').toUpperCase();
+                  return p.perfilFiscalPendiente||!iva||['POR_VALIDAR','PENDIENTE'].includes(iva)||['POR_VALIDAR','PENDIENTE'].includes(ieps);
+                }).length);
+                if(pendientes)avisos.push(pendientes+' partida(s) con IVA/IEPS pendiente de revision.');
+                let diferencias=0;
+                for(const p of productos){
+                  const tipo=String(p.ivaTipo||'').toUpperCase(),base=Number(p.baseFiscal??0),iva=Number(p.ivaFiscal??0),tasa=Number(p.ivaTasa??venta.tasaGeneral??0),ieps=Number(p.iepsFiscal??0);
+                  if(![base,iva,tasa,ieps].every(Number.isFinite)||base<0||iva<0||tasa<0||ieps<0||(tipo==='GENERAL'&&(tasa<=0||Math.abs(iva-base*tasa/100)>0.0500001))||(['TASA_0','EXENTO','NO_OBJETO'].includes(tipo)&&iva>0.0500001)||(String(p.iepsTipo||'').toUpperCase()==='NO_APLICA'&&ieps>0.0500001))diferencias++;
+                }
+                if(diferencias)avisos.push(diferencias+' partida(s) con posible diferencia de IVA/IEPS.');
+                return avisos;
+              }
+
+          """
+          change('    function renderResumenVentaFacturacion(venta=null) {',helper+'    function renderResumenVentaFacturacion(venta=null) {')
+          old_alert=re.search(r"if\(alerta\)\{const pendientes=Number\(v\?\.perfilesPendientes[^\n]+",s).group(0)
+          change(old_alert,"if(alerta){const avisos=avisosImpuestosFacturacion(v);alerta.hidden=!avisos.length;alerta.textContent=avisos.length?'AVISO INFORMATIVO: '+avisos.join(' ')+' Puedes exportar los datos sin ajustar la venta. El contador podra revisar los impuestos.':'';}")
+          old_guard=re.search(r"      if \(\(Number\(v\.perfilesPendientes[^\n]+",s).group(0)
+          change(old_guard,'      const avisosImpuestos=avisosImpuestosFacturacion(v);')
+          change('        perfilesPendientes:Number(v.perfilesPendientes||0)||0,\n        tasaGeneral:','        perfilesPendientes:Number(v.perfilesPendientes||0)||0, avisosImpuestos,\n        tasaGeneral:')
+          change('ivaTasa:Number(p.ivaTasa||v.tasaGeneral||0)||0,\n          iepsTipo:','ivaTasa:Number(p.ivaTasa??v.tasaGeneral??0)||0,\n          iepsTipo:')
+          old_msg=re.search(r"if\(!silencioso\) setFacturaMensaje\([^\n]+GUARDADA\. NO SE HA TIMBRADO[^\n]+",s).group(0)
+          change(old_msg,"if(!silencioso) setFacturaMensaje('SOLICITUD '+registro.id+' GUARDADA LOCALMENTE EN EL VISOR (NO SE ENVIA AL SISTEMA PRINCIPAL). NO SE HA TIMBRADO NINGUN CFDI.'+(registro.avisosImpuestos.length?' IVA/IEPS PENDIENTE DE REVISION (NO BLOQUEANTE).':''), 'ok');")
+          change("['PERFILES FISCALES PENDIENTES',Number(r.perfilesPendientes||0)],['TOTAL VENTA',","['PERFILES FISCALES PENDIENTES',Number(r.perfilesPendientes||0)],['AVISO INFORMATIVO IVA/IEPS',(Array.isArray(r.avisosImpuestos)?r.avisosImpuestos:avisosImpuestosFacturacion(r)).join(' ')],['TOTAL VENTA',")
+          change('EL DESGLOSE PROVIENE DEL PERFIL FISCAL DEL PRODUCTO.</div><div class="grid">','EL DESGLOSE PROVIENE DEL PERFIL FISCAL DEL PRODUCTO.</div>${(Array.isArray(r.avisosImpuestos)?r.avisosImpuestos:avisosImpuestosFacturacion(r)).length?\'<div class="warn">AVISO INFORMATIVO: \'+escapeHTML((Array.isArray(r.avisosImpuestos)?r.avisosImpuestos:avisosImpuestosFacturacion(r)).join(\' \'))+\'</div>\':\'\'}<div class="grid">')
+          change("    build:'web-mirror-v1.3.1',","    build:'web-mirror-v1.3.2', compatibleDesktop:'1.0.19',")
+          change('  async function pullV2(config){','  let remoteBlocks=null;\n  async function pullV2(config){')
+          start=s.index("    const [storeR,domR]=await Promise.all([getPublic(['store'],config),getPublic(['dom_tables'],config)]);")
+          end=s.index("    WEB.applying=true;try{",start)
+          change(s[start:end],"""    const key=JSON.stringify([config.firebaseUrl,config.tiendaId]);
+              const previous=remoteBlocks?.key===key?remoteBlocks:null;
+              const readNode=async(name,hash,oldHash,oldValue)=>{
+                if(previous&&hash&&hash===oldHash)return {ok:true,data:oldValue};
+                const r=await getPublic([name],config);if(!r?.ok)throw Error('Lectura incompleta: '+name);return r;
+              };
+              const [storeR,domR]=await Promise.all([
+                readNode('store',m.storeHash,previous?.storeHash,previous?.store),
+                readNode('dom_tables',m.domHash,previous?.domHash,previous?.dom)
+              ]);
+              const tables=Object.create(null),chunks=Object.create(null);
+              await Promise.all((Array.isArray(m.tables)?m.tables:[]).map(async t=>{
+                const id=String(t?.tableId||'');if(!id)return;
+                const count=Number(t.chunkCount||0);
+                if(!Number.isSafeInteger(count)||count<0)throw Error('Cantidad de bloques invalida: '+id);
+                const parts=await Promise.all(Array.from({length:count},async(_,i)=>{
+                  const hash=String(t.hashes?.[i]||''),cached=previous?.chunks?.[id]?.[i];
+                  if(hash&&cached?.hash===hash)return cached;
+                  const p=await getPublic(['tables',id,String(i)],config);
+                  if(!p?.ok||!Array.isArray(p.data?.rows))throw Error('Bloque incompleto: '+id+'/'+i);
+                  return {hash,rows:p.data.rows};
+                }));
+                const rows=parts.flatMap(p=>p.rows);
+                if(t.rowCount!=null&&rows.length!==Number(t.rowCount))throw Error('Registros incompletos: '+id);
+                chunks[id]=parts;tables[id]=rows;
+              }));
+              if(!sameConnection(config))return{ok:false,principalAvailable:false,stale:true};
+              const check=await getPublic(['manifest'],config);
+              if(!check?.ok||String(check.data?.revision||'')!==String(m.revision))return{ok:false,principalAvailable:false,stale:true};
+              if(!sameConnection(config))return{ok:false,principalAvailable:false,stale:true};
+          """)
+          change("      WEB.lastRemoteRevision=String(m.revision||'');try{localStorage.setItem(SNAPSHOT_KEY","      remoteBlocks={key,storeHash:m.storeHash,domHash:m.domHash,store:storeR.data,dom:domR.data,chunks};\n      WEB.lastRemoteRevision=String(m.revision||'');try{localStorage.setItem(SNAPSHOT_KEY")
+          change("      try{if(window.moduloActivoId?.('financiero'))window.renderReportesFinancieros?.()}catch(_){}","      try{if(window.moduloActivoId?.('financiero'))window.renderReportesFinancieros?.()}catch(_){}\n      try{if(window.moduloActivoId?.('facturacion'))window.renderHistorialFacturacion?.()}catch(_){}")
+          pattern=r'<script id="macroxel-web-bootstrap" type="application/json">[\s\S]*?</script>'
+          assert re.search(pattern,s).group(0)==re.search(pattern,original).group(0)
+          for prefix in ['function pathUrl','function cleanFirebase','function validConfig','async function loadConfigOnce','async function push()']:
+              a=original.index(prefix);b=s.index(prefix)
+              assert original[a:a+120]==s[b:b+120],prefix
+          assert 'ANTES DE PREPARAR LA FACTURA, CLASIFICA IVA/IEPS' not in s
+          assert 'DEFINE IVA/IEPS DE VENTA ANTES DE PREPARAR LA FACTURA' not in s
+          p.write_text(s,encoding='utf-8')
+          print('Conexion, bootstrap y modo espejo conservados.')
+          PY
+      - name: Validar y guardar la actualización
+        shell: bash
+        run: |
+          git diff --check
+          if git diff --quiet -- docs/index.html; then exit 0; fi
+          test -z "$(git diff --name-only -- docs/macroxel-config.json)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "Actualizar visor PV 1.0.19 sin cambiar Firebase"
+          git push origin HEAD:main
