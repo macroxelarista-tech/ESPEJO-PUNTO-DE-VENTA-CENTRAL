@@ -1,0 +1,155 @@
+name: Restaurar sincronizacion y Tendencias Laboratorio
+on:
+  push:
+    paths:
+      - '.github/workflows/restaurar-visor-laboratorio.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  actualizar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Actualizar visor central sin cambiar conexion
+        shell: bash
+        run: |
+          if grep -q "build:'web-mirror-v1.3.3'" docs/index.html; then exit 0; fi
+          test "$(git hash-object docs/index.html)" = "4d69346760a80db8ea68a32909ae68e23fa0523f"
+          test -f docs/macroxel-tendencias-web-20261216.js
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import re
+          p=Path('docs/index.html')
+          s=p.read_text()
+          original=s
+          def change(a,b):
+           global s
+           if s.count(a)!=1: raise ValueError(f'{s.count(a)} matches: {a[:100]}')
+           s=s.replace(a,b,1)
+          change("build:'web-mirror-v1.3.2', compatibleDesktop:'1.0.19'","build:'web-mirror-v1.3.3', compatibleDesktop:'1.0.23'")
+          change("statusText:'Iniciando espejo web…', connectedToPrincipal:false, lastPrincipalSeenAt:'', tableRows:Object.create(null)","statusText:'Iniciando espejo web…', connectedToPrincipal:false, lastPrincipalSeenAt:'', lastPublishedAt:'', tableRows:Object.create(null)")
+          # Load deterministic calculation before the bridge.
+          change('<script>\n/* MACROXEL WEB MIRROR', '<script src="macroxel-tendencias-web-20261216.js?v=1.0.23"></script>\n<script>\n/* MACROXEL WEB MIRROR')
+          change("if(WEB.connectedToPrincipal)WEB.lastPrincipalSeenAt=new Date().toISOString();","""if(WEB.connectedToPrincipal)WEB.lastPrincipalSeenAt=WEB.lastPublishedAt||new Date().toISOString();
+              const published=WEB.lastPublishedAt ? new Date(WEB.lastPublishedAt) : null;
+              const stamp=published && Number.isFinite(published.getTime()) ? published.toLocaleString('es-MX') : 'sin publicación confirmada';
+              for(const id of ['mx-resumen-publicacion','mx-tendencias-publicacion']){
+                const node=document.getElementById(id);
+                if(node){node.textContent='Última publicación del principal: '+stamp+' · '+text;node.style.color=kind==='ok'?'#245872':'#a16207';}
+              }""")
+          change("if(changed){WEB.lastRemoteRevision='';WEB.connectionMisses=0;","if(changed){WEB.lastRemoteRevision='';WEB.lastPublishedAt='';WEB.connectionMisses=0;")
+          # Published empty arrays are authoritative rather than stale DOM.
+          change('if(Array.isArray(published)&&published.length)return published;','if(Array.isArray(published))return published;')
+          # Honour direct daily date filter, and always use the same serialized source.
+          change("const fi=String(payload.fechaInicio||payload.desde||''),ff=String(payload.fechaFin||payload.hasta||'');","const fi=String(payload.fechaISO||payload.fechaInicio||payload.desde||''),ff=String(payload.fechaISO||payload.fechaFin||payload.hasta||'');")
+          # Date comparisons on rows with a missing date are not allowed to leak into requested date.
+          change("if(fi&&d&&d<fi)return false;if(ff&&d&&d>ff)return false;","if(fi&&(!d||d<fi))return false;if(ff&&(!d||d>ff))return false;")
+          # Replace just the browser calculation function; data and bridge remain intact.
+          begin=s.index('  function webSalesTrends(payload={}){')
+          end=s.index('\n  }',begin)+len('\n  }')
+          change(s[begin:end],"""  function webSalesTrends(payload={}){
+              if(!window.MacroxelWebSalesTrends?.build)return {ok:false,error:'No se cargó el motor actualizado de Tendencias. Recarga el visor.'};
+              return window.MacroxelWebSalesTrends.build({kardexRows:webRows('tabla-kardex'),inventoryRows:webRows('tabla-inventario'),registryRows:webRows('tabla-registros-sanitarios'),payload});
+            }""")
+          # No stale snapshot labeled online; retain last complete data if an update fails.
+          change("""      if(pr?.principalAvailable){
+                  WEB.connectionMisses=0;
+                  if(!WEB.connectedToPrincipal||WEB.statusText!=='Sistema principal conectado · datos en línea')setStatus('Sistema principal conectado · datos en línea','ok');
+                }else{""","""      if(pr?.principalAvailable){
+                  WEB.connectionMisses=0;
+                  WEB.lastPublishedAt=String(pr.updatedAt||WEB.lastPublishedAt||'');
+                  const ms=Date.parse(WEB.lastPublishedAt);
+                  const age=Number.isFinite(ms)?Date.now()-ms:Infinity;
+                  if(age>75*60*1000) setStatus('Datos conservados · publicación pendiente del principal','waiting');
+                  else setStatus('Sistema principal conectado · datos en línea','ok');
+                }else{""")
+          change("""  async function refrescarEspejoWebAhora(){
+              try{await loadConfig();await syncNow({forcePush:false})}
+              catch(_){setStatus('Espejo web · sistema principal no disponible','offline')}
+            }""","""  async function refrescarEspejoWebAhora(){
+              try{
+                await loadConfig();
+                // A manual refresh waits for the ongoing atomic read rather than displaying
+                // zeros because the previous round is still downloading blocks.
+                const deadline=Date.now()+18000;
+                while(WEB.syncBusy && Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,150));
+                return await syncNow({forcePush:false});
+              }catch(_){setStatus('Espejo web · sistema principal no disponible','offline');return {ok:false}}
+            }
+            WEB.refresh=refrescarEspejoWebAhora;""")
+          # Poll lightweight manifest; avoid sub-second congestion and redundant 5MB page reload checks.
+          change("WEB.timer=setInterval(()=>syncNow({forcePush:false}).catch(()=>{}),800);","WEB.timer=setInterval(()=>{if(!document.hidden)syncNow({forcePush:false}).catch(()=>{})},5000);")
+          change("WEB.codeTimer=setInterval(()=>comprobarCodigoWebActual().catch(()=>{}),30000);","WEB.codeTimer=setInterval(()=>{if(!document.hidden)comprobarCodigoWebActual().catch(()=>{})},120000);")
+          # Lab, supplier controls; preserve old provider filter functionality.
+          change('            <div class="field"><label>Producto / código</label><input id="tendencias-producto"','''            <div class="field"><label for="tendencias-proveedor">Proveedor (última entrada)</label><select id="tendencias-proveedor"><option value="TODOS">TODOS</option></select></div>
+                      <div class="field"><label for="tendencias-titular">Titular (Laboratorio)</label><select id="tendencias-titular" title="Titular del registro sanitario documentado por código"><option value="TODOS">TODOS</option></select></div>
+                      <div class="field"><label>Producto / código</label><input id="tendencias-producto"''')
+          change('<button class="btn primary" id="btn-tendencias-aplicar" type="button">Aplicar filtros</button>','<button class="btn primary" id="btn-tendencias-aplicar" type="button">Aplicar filtros</button><button class="btn secondary" id="btn-tendencias-limpiar" type="button">Limpiar filtros</button>')
+          # Adapt filter grid to an arbitrary viewport
+          rg=re.search(r'\.trends-filter-grid\{display:grid;grid-template-columns:[^;]+;',s).group(0)
+          change(rg,'.trends-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));')
+          change('<span id="tendencias-fuente">Fuente: SQLite Kardex + Inventario</span></div>','<span id="tendencias-fuente">Kardex + Inventario publicados</span></div><p id="mx-tendencias-publicacion" class="trends-panel-sub" role="status">Esperando publicación del principal…</p>')
+          change('<div class="resumen-linea" id="resumen-linea">','<p id="mx-resumen-publicacion" class="resumen-note" role="status">Esperando publicación del principal…</p><div class="resumen-linea" id="resumen-linea">')
+          # Turn the legacy report button into a read-only pull rather than upload.
+          change('<button class="btn secondary" id="btn-resumen-firebase" type="button">Subir a Firebase</button>','<button class="btn secondary" id="btn-resumen-firebase" type="button" title="Consultar la última publicación del sistema principal">Sincronizar visor</button>')
+          change("""        department: document.getElementById('tendencias-departamento')?.value || 'TODOS',
+                  productSearch:""","""        department: document.getElementById('tendencias-departamento')?.value || 'TODOS',
+                  supplier: document.getElementById('tendencias-proveedor')?.value || 'TODOS',
+                  titular: document.getElementById('tendencias-titular')?.value || 'TODOS',
+                  productSearch:""")
+          needle="llenar('tendencias-departamento', datos?.options?.departments || [], document.getElementById('tendencias-departamento')?.value);"
+          change(needle,needle+"\n      llenar('tendencias-proveedor',datos?.options?.suppliers||[],document.getElementById('tendencias-proveedor')?.value);\n      llenar('tendencias-titular',datos?.options?.titulares||[],document.getElementById('tendencias-titular')?.value);")
+          change("asignarTextoResumen('tendencias-fuente', partesFuente.join(' · '));","if(datos.filters?.titular && datos.filters.titular!=='TODOS')partesFuente.push('TITULAR (LABORATORIO): '+datos.filters.titular);\n      asignarTextoResumen('tendencias-fuente', partesFuente.join(' · '));")
+          change("document.getElementById('btn-tendencias-actualizar')?.addEventListener('click', ejecutarAnalisis);","""document.getElementById('btn-tendencias-actualizar')?.addEventListener('click', async()=>{await window.MacroxelWebMirror?.refresh?.();ejecutarAnalisis();});
+                document.getElementById('btn-tendencias-limpiar')?.addEventListener('click',()=>{for(const id of ['tendencias-usuario','tendencias-departamento','tendencias-proveedor','tendencias-titular']){const el=document.getElementById(id);if(el)el.value='TODOS';}const product=document.getElementById('tendencias-producto');if(product)product.value='';if(periodo)periodo.value='30';ejecutarAnalisis();});
+                for(const id of ['tendencias-usuario','tendencias-departamento','tendencias-proveedor','tendencias-titular','tendencias-producto'])document.getElementById(id)?.addEventListener('change',marcarTendenciasVentasPendientes);""")
+          # Apply filters without silently switching the requested period to older history when no sales exist for a lab.
+          change("if (debeAlinearTendenciasConHistorial(datos, filtros)) {","if ((!filtros.titular||filtros.titular==='TODOS') && (!filtros.supplier||filtros.supplier==='TODOS') && debeAlinearTendenciasConHistorial(datos, filtros)) {")
+          change("        p.codigo || '', nombreProductoTendencia(p), p.presentacion || '', p.departamento || '',","        p.codigo || '', nombreProductoTendencia(p), p.presentacion || '', p.departamento || '', p.titular || 'SIN TITULAR REGISTRADO',",)
+          change("encabezados:['CÓDIGO','PRODUCTO','PRESENTACIÓN','DEPARTAMENTO','PIEZAS VENDIDAS'","encabezados:['CÓDIGO','PRODUCTO','PRESENTACIÓN','DEPARTAMENTO','TITULAR (LABORATORIO)','PIEZAS VENDIDAS'")
+          change("const resumen = [\n        ['PERIODO', `${d.current.start}","const resumen = [\n        ['TITULAR (LABORATORIO)',d.filters?.titular||'TODOS'],['PROVEEDOR',d.filters?.supplier||'TODOS'],\n        ['PERIODO', `${d.current.start}")
+          # Avoid exporting previously applied numbers with newly picked lab.
+          old="if (!d?.ok) { alert('PRIMERO CALCULA LAS TENDENCIAS.'); return; }"
+          assert s.count(old)==2
+          s=s.replace(old,"if (!d?.ok || tendenciasVentasPendiente) { alert('APLICA LOS FILTROS ANTES DE GENERAR EL REPORTE.'); return; }")
+          change("${escapeHTML(d.previous.end)}</p><div class=\"kpis\">","${escapeHTML(d.previous.end)} · TITULAR (LABORATORIO): ${escapeHTML(d.filters?.titular||'TODOS')}</p><div class=\"kpis\">")
+          # Native export includes monthly, weekly and per-product tables instead of relying on missing legacy script.
+          change("{ nombre:'ALERTAS', encabezados:['TIPO','NIVEL','CÓDIGO','PRODUCTO','DETALLE'],","""...[[ 'MES', d.current.monthly ],[ 'SEMANA', d.current.weekly ]].map(([nombre,rows])=>({nombre,encabezados:['PERIODO','PIEZAS NETAS','VENTA NETA','DEVOLUCIONES','COSTO','UTILIDAD','MARGEN %','TICKETS'],filas:(rows||[]).map(x=>[x.period,x.netPieces,x.netSales,x.returns,x.cost,x.utility,x.margin,x.tickets])})),
+                  ...[[ 'PRODUCTO MES', d.current.monthlyProducts ],[ 'PRODUCTO SEMANA', d.current.weeklyProducts ]].map(([nombre,rows])=>({nombre,encabezados:['PERIODO','CÓDIGO','PRODUCTO','TITULAR (LABORATORIO)','PROVEEDOR','PIEZAS NETAS','VENTA NETA','COSTO','UTILIDAD'],filas:(rows||[]).map(x=>[x.period,x.codigo,x.producto,x.titular||'SIN TITULAR REGISTRADO',x.proveedor,x.netPieces,x.netSales,x.cost,x.utility])})),
+                  { nombre:'ALERTAS', encabezados:['TIPO','NIVEL','CÓDIGO','PRODUCTO','DETALLE'],""")
+          # Manual refresh in Resumen: existing button action is bound in prepararResumenDia.
+          change("enlazar('btn-actualizar-resumen', 'click', ejecutar);","enlazar('btn-actualizar-resumen', 'click', async()=>{await window.MacroxelWebMirror?.refresh?.();ejecutar();});")
+          # preserve read-only semantics for existing Firebase action
+          m=re.search(r"enlazar\('btn-resumen-firebase', 'click',[^\n]+",s)
+          if m:
+           change(m.group(0),"enlazar('btn-resumen-firebase', 'click', async()=>{await window.MacroxelWebMirror?.refresh?.();ejecutar();});")
+          else:
+           print('No direct btn-resumen-firebase binder')
+          # Assert no configuration/identity modification. 
+          pat=r'<script id="macroxel-web-bootstrap" type="application/json">[\s\S]*?</script>'
+          assert re.search(pat,s).group()==re.search(pat,original).group()
+          for x in ['function pathUrl','function cleanFirebase','function validConfig','async function push()']:
+           assert original[original.index(x):original.index(x)+120]==s[s.index(x):s.index(x)+120]
+          p.write_text(s)
+          PYCODE
+      - name: Verificar y guardar
+        shell: bash
+        run: |
+          node --check docs/macroxel-tendencias-web-20261216.js
+          node - <<'NODE'
+          const vm=require('vm'),fs=require('fs');const h=fs.readFileSync('docs/index.html','utf8');
+          for(const m of h.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+            if(/type=["']application\/json/.test(m[1])||/src=/.test(m[1]))continue;
+            new vm.Script(m[2]);
+          }
+          NODE
+          git diff --check
+          test -z "$(git diff --name-only -- docs/macroxel-config.json)"
+          if git diff --quiet -- docs/index.html; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "Restaurar lectura del espejo y mostrar Titular (Laboratorio)"
+          git push origin HEAD:main
