@@ -3392,7 +3392,7 @@
     .trends-head p{margin:5px 0 0;color:#5b6f82;font-size:12px;max-width:780px}
     .trends-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
     .trends-filter-panel{background:#fff;border:1px solid #cbd8e6;border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(15,43,72,.07);margin-bottom:14px}
-    .trends-filter-grid{display:grid;grid-template-columns:150px 145px 145px 160px minmax(170px,1fr) minmax(190px,1.2fr) 150px;gap:10px;align-items:end}
+    .trends-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
     .trends-filter-grid .field{margin:0;min-width:0}
     .trends-filter-grid input,.trends-filter-grid select{width:100%;height:39px}
     .trends-filter-grid .btn{height:39px;white-space:nowrap}
@@ -4044,10 +4044,12 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
             <div class="field"><label>Fecha final</label><input id="tendencias-fecha-fin" type="date"></div>
             <div class="field"><label>Usuario</label><select id="tendencias-usuario"><option value="TODOS">TODOS</option></select></div>
             <div class="field"><label>Departamento</label><select id="tendencias-departamento"><option value="TODOS">TODOS</option></select></div>
+            <div class="field"><label for="tendencias-proveedor">Proveedor (última entrada)</label><select id="tendencias-proveedor"><option value="TODOS">TODOS</option></select></div>
+            <div class="field"><label for="tendencias-titular">Titular (Laboratorio)</label><select id="tendencias-titular" title="Titular del registro sanitario documentado por código"><option value="TODOS">TODOS</option></select></div>
             <div class="field"><label>Producto / código</label><input id="tendencias-producto" placeholder="CÓDIGO, GENÉRICA O DISTINTIVA"></div>
-            <button class="btn primary" id="btn-tendencias-aplicar" type="button">Aplicar filtros</button>
+            <button class="btn primary" id="btn-tendencias-aplicar" type="button">Aplicar filtros</button><button class="btn secondary" id="btn-tendencias-limpiar" type="button">Limpiar filtros</button>
           </div>
-          <div class="trends-filter-note"><span id="tendencias-rango-comparado">Comparación automática contra el periodo anterior equivalente.</span><span id="tendencias-fuente">Fuente: SQLite Kardex + Inventario</span></div>
+          <div class="trends-filter-note"><span id="tendencias-rango-comparado">Comparación automática contra el periodo anterior equivalente.</span><span id="tendencias-fuente">Kardex + Inventario publicados</span></div><p id="mx-tendencias-publicacion" class="trends-panel-sub" role="status">Esperando publicación del principal…</p>
         </div>
 
         <div id="tendencias-loading" class="trends-loading" aria-live="polite"><strong>Calculando tendencias</strong><span id="tendencias-loading-text">Consultando Kardex e Inventario sin bloquear la operación...</span><i></i></div>
@@ -5116,11 +5118,11 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
             <div class="resumen-filtro-actions">
               <button class="btn" id="btn-actualizar-resumen" type="button">Actualizar</button>
               <button class="btn warning" id="btn-resumen-hoy" type="button">Hoy</button>
-              <button class="btn secondary" id="btn-resumen-firebase" type="button">Subir a Firebase</button>
+              <button class="btn secondary" id="btn-resumen-firebase" type="button" title="Consultar la última publicación del sistema principal">Sincronizar visor</button>
             </div>
           </div>
         </div>
-        <div class="resumen-linea" id="resumen-linea">Líneas: 0 · Tickets: 0 · Canceladas: 0 ($0.00) · Costo: $0.00 · Ganancia: $0.00 · IVA: $0.00 · Fecha: -- · Usuario: TODOS</div>
+        <p id="mx-resumen-publicacion" class="resumen-note" role="status">Esperando publicación del principal…</p><div class="resumen-linea" id="resumen-linea">Líneas: 0 · Tickets: 0 · Canceladas: 0 ($0.00) · Costo: $0.00 · Ganancia: $0.00 · IVA: $0.00 · Fecha: -- · Usuario: TODOS</div>
         <div class="resumen-dia-panel">
           <h3>📌 Resumen principal</h3>
           <div class="resumen-grid-main">
@@ -6868,6 +6870,7 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
 
 </script>
   <script id="macroxel-web-bootstrap" type="application/json">{"version":5,"source":"Macroxel FarmaControl","purpose":"ecosystem-central","firebaseUrl":"https://puntosdeventaconectados-default-rtdb.firebaseio.com","firebaseDatabaseUrl":"https://puntosdeventaconectados-default-rtdb.firebaseio.com","githubUrl":"https://macroxelarista-tech.github.io/ESPEJO-PUNTO-DE-VENTA/","tiendaId":"FARMACIA_DE_LA_CALLE_DE_ARISTA,_S_A_DE_C_V","channelId":"FARMACIA_DE_LA_CALLE_DE_ARISTA,_S_A_DE_C_V","storeId":"FARMACIA_DE_LA_CALLE_DE_ARISTA,_S_A_DE_C_V","pharmacyName":"FARMACIA DE LA CALLE DE ARISTA, S.A. DE C.V.","pharmacyAddress":"ARISTA 19, COL. GUERRERO, 06300, ALCALDÍA CUAUHTÉMOC, CDMX","pharmacyPhone":"5555460980","mapsUrl":"","modules":["web-mirror","kardex-financial-traceability","mi-farmacia"],"routes":{"espejo":"./","reportes":"reportes/","miFarmacia":"mi-farmacia/"},"updatedAt":"2026-10-03T19:17:50.982Z"}</script>
+<script src="macroxel-tendencias-web-20261216.js?v=1.0.23"></script>
 <script>
 /* MACROXEL WEB MIRROR · GitHub Pages
    No muestra ni solicita API Key. La configuración se descubre desde macroxel-config.json
@@ -6877,9 +6880,9 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
   window.MACROXEL_WEB_MIRROR = true;
   window.MACROXEL_WEB_NO_LICENSE = true;
   const WEB = window.MacroxelWebMirror = {
-    build:'web-mirror-v1.3.2', compatibleDesktop:'1.0.19', config:null, ready:false, linked:false, dirty:false, readOnly:true,
+    build:'web-mirror-v1.3.3', compatibleDesktop:'1.0.23', config:null, ready:false, linked:false, dirty:false, readOnly:true,
     deviceId:'', lastRemoteRevision:'', applying:false, timer:null, syncBusy:false,
-    statusText:'Iniciando espejo web…', connectedToPrincipal:false, lastPrincipalSeenAt:'', tableRows:Object.create(null)
+    statusText:'Iniciando espejo web…', connectedToPrincipal:false, lastPrincipalSeenAt:'', lastPublishedAt:'', tableRows:Object.create(null)
   };
   const CONFIG_KEY='macroxel:web_mirror_config_v2:'+new URL('./',location.href).href;
   const SNAPSHOT_KEY='macroxel:web_mirror_local_snapshot_v1';
@@ -6912,7 +6915,13 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
   function setStatus(text,kind=''){
     WEB.statusText=text;
     WEB.connectedToPrincipal=kind==='ok';
-    if(WEB.connectedToPrincipal)WEB.lastPrincipalSeenAt=new Date().toISOString();
+    if(WEB.connectedToPrincipal)WEB.lastPrincipalSeenAt=WEB.lastPublishedAt||new Date().toISOString();
+    const published=WEB.lastPublishedAt ? new Date(WEB.lastPublishedAt) : null;
+    const stamp=published && Number.isFinite(published.getTime()) ? published.toLocaleString('es-MX') : 'sin publicación confirmada';
+    for(const id of ['mx-resumen-publicacion','mx-tendencias-publicacion']){
+      const node=document.getElementById(id);
+      if(node){node.textContent='Última publicación del principal: '+stamp+' · '+text;node.style.color=kind==='ok'?'#245872':'#a16207';}
+    }
     const el=document.getElementById('macroxel-webmirror-status');
     if(el){el.textContent=text;el.dataset.kind=kind}
     const note=document.getElementById('login-web-mirror-note');
@@ -6964,7 +6973,7 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
     if(!cfg){WEB.config=null;WEB.linked=false;WEB.lastRemoteRevision='';setStatus('Falta publicar la conexión del visor desde Macroxel','waiting');return null}
     const changed=WEB.config?.firebaseUrl!==cfg.firebaseUrl||WEB.config?.tiendaId!==cfg.tiendaId;
     WEB.config=cfg;WEB.linked=true;saveConfig(cfg);
-    if(changed){WEB.lastRemoteRevision='';WEB.connectionMisses=0;setStatus('Vinculado · comprobando Firebase…','checking')}
+    if(changed){WEB.lastRemoteRevision='';WEB.lastPublishedAt='';WEB.connectionMisses=0;setStatus('Vinculado · comprobando Firebase…','checking')}
     return cfg;
   }
   function localData(){const out={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||EXCLUDED_KEY.test(k)||k===SNAPSHOT_KEY||k===CONFIG_KEY)continue;const v=localStorage.getItem(k);if(v!==null&&String(v).length<3_000_000)out[k]=v}}catch(_){}return out}
@@ -7111,7 +7120,11 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
       }
       if(pr?.principalAvailable){
         WEB.connectionMisses=0;
-        if(!WEB.connectedToPrincipal||WEB.statusText!=='Sistema principal conectado · datos en línea')setStatus('Sistema principal conectado · datos en línea','ok');
+        WEB.lastPublishedAt=String(pr.updatedAt||WEB.lastPublishedAt||'');
+        const ms=Date.parse(WEB.lastPublishedAt);
+        const age=Number.isFinite(ms)?Date.now()-ms:Infinity;
+        if(age>75*60*1000) setStatus('Datos conservados · publicación pendiente del principal','waiting');
+        else setStatus('Sistema principal conectado · datos en línea','ok');
       }else{
         WEB.connectionMisses=Math.min(99,Number(WEB.connectionMisses||0)+1);
         if(!WEB.connectedToPrincipal||WEB.connectionMisses>=3)setStatus('Firebase vinculada · esperando publicación del sistema principal','waiting');
@@ -7232,7 +7245,7 @@ body::after{content:"WEB";position:fixed;right:18px;top:48px;z-index:99999;backg
   function webRows(tableId){
   // Soporta el formato de publicacion V2 y tambien V1 (tablas HTML).
   const published=WEB.tableRows?.[tableId];
-  if(Array.isArray(published)&&published.length)return published;
+  if(Array.isArray(published))return published;
   const table=document.getElementById(tableId);
   if(!table?.tBodies?.[0])return Array.isArray(published)?published:[];
   const rows=Array.from(table.tBodies[0].rows).filter(r=>!r.classList.contains('empty-row'))
@@ -7348,8 +7361,8 @@ function webKardexUsuario(c){return c?.[14]}
 function webKardexRows(payload={}){
     let rows=webRows('tabla-kardex').slice();
     const fol=webNorm(payload.folio||payload.search||''),mov=webNorm(payload.movimiento||''),usr=webNorm(payload.usuario||''),prod=webNorm(payload.producto||payload.codigo||payload.lote||'');
-    const fi=String(payload.fechaInicio||payload.desde||''),ff=String(payload.fechaFin||payload.hasta||'');
-    rows=rows.filter(r=>{const c=webCells(r),d=webDate(c[0]);if(fol&&!webNorm(`${c[1]} ${c[3]} ${c[4]} ${c[5]} ${c[6]}`).includes(fol))return false;if(mov&&!webNorm(c[7]).includes(mov))return false;if(usr&&usr!=='TODOS'&&!webNorm(webKardexUsuario(c)).includes(usr))return false;if(prod&&!webNorm(`${c[3]} ${c[4]} ${c[5]} ${c[6]}`).includes(prod))return false;if(fi&&d&&d<fi)return false;if(ff&&d&&d>ff)return false;return true});
+    const fi=String(payload.fechaISO||payload.fechaInicio||payload.desde||''),ff=String(payload.fechaISO||payload.fechaFin||payload.hasta||'');
+    rows=rows.filter(r=>{const c=webCells(r),d=webDate(c[0]);if(fol&&!webNorm(`${c[1]} ${c[3]} ${c[4]} ${c[5]} ${c[6]}`).includes(fol))return false;if(mov&&!webNorm(c[7]).includes(mov))return false;if(usr&&usr!=='TODOS'&&!webNorm(webKardexUsuario(c)).includes(usr))return false;if(prod&&!webNorm(`${c[3]} ${c[4]} ${c[5]} ${c[6]}`).includes(prod))return false;if(fi&&(!d||d<fi))return false;if(ff&&(!d||d>ff))return false;return true});
     const total=rows.length,limit=Math.max(1,Math.min(250000,Number(payload.limit||payload.pageSize||total||1000)||1000));
     if(Number(payload.page)>0){const ps=Math.max(1,Number(payload.pageSize||limit)||limit),start=(Number(payload.page)-1)*ps;rows=rows.slice(start,start+ps)}
     else rows=rows.slice(0,limit);
@@ -7361,41 +7374,8 @@ function webKardexRows(payload={}){
   function webAddDays(iso,n){const d=new Date(`${iso}T12:00:00`);d.setDate(d.getDate()+Number(n||0));return d.toISOString().slice(0,10)}
   function webDays(a,b){return Math.max(1,Math.round((new Date(`${b}T12:00:00`)-new Date(`${a}T12:00:00`))/86400000)+1)}
   function webSalesTrends(payload={}){
-    const end=webDate(payload.end)||new Date().toISOString().slice(0,10),start=webDate(payload.start)||webAddDays(end,-29);
-    const days=webDays(start,end),previousEnd=webDate(payload.previousEnd)||webAddDays(start,-1),previousStart=webDate(payload.previousStart)||webAddDays(previousEnd,-(days-1));
-    const inv=new Map(),departments=new Set();
-    for(const r of webRows('tabla-inventario')){const c=webCells(r),code=webNorm(c[0]),lot=webNorm(c[4]),key=`${code}|${lot}`;const item={key,codigo:code,generica:String(c[1]||''),distintiva:String(c[2]||''),presentacion:String(c[3]||''),departamento:webNorm(c[8])||'SIN CLASIFICACIÓN',stock:webNum(c[7])};inv.set(key,item);if(item.departamento)departments.add(item.departamento)}
-    const allK=webRows('tabla-kardex'),available=allK.map(r=>webDate(webCells(r)[0])).filter(Boolean).sort();
-    const summarize=(a,b)=>{
-      const daily=new Map(),users=new Map(),deps=new Map(),products=new Map(),saleTickets=new Set(),returnTickets=new Set();let sales=0,returns=0,cost=0,piecesSold=0,piecesReturned=0,cancellations=0,canceledAmount=0;
-      for(const r of allK){const c=webCells(r),date=webDate(c[0]);if(!date||date<a||date>b)continue;const movement=webNorm(c[7]),user=webNorm(webKardexUsuario(c))||'ADMIN';if(payload.user&&webNorm(payload.user)!=='TODOS'&&user!==webNorm(payload.user))continue;
-        const code=webNorm(c[3]),lot=webNorm(String(c[6]||'').split('/')[0]),invItem=inv.get(`${code}|${lot}`)||[...inv.values()].find(x=>x.codigo===code)||{};const dep=webNorm(invItem.departamento)||'SIN CLASIFICACIÓN';if(payload.department&&webNorm(payload.department)!=='TODOS'&&dep!==webNorm(payload.department))continue;
-        const hay=webNorm(`${code} ${c[4]} ${c[5]} ${invItem.presentacion||''}`);if(payload.productSearch&&!hay.includes(webNorm(payload.productSearch)))continue;
-        const qty=Math.abs(webNum(c[8])),price=webNum(webKardexPrecioFinal(c)),unitCost=webNum(c[12]),folio=webNorm(c[1]);if(!qty)continue;const isReturn=/DEVOL/.test(movement),isCancel=/CANCEL/.test(movement),isSale=/VENTA|SURTIDO/.test(movement)&&!isReturn&&!isCancel;if(!isSale&&!isReturn&&!isCancel)continue;
-        const line=Math.max(0,price*qty),lineCost=Math.max(0,unitCost*qty);
-        if(isCancel){cancellations++;canceledAmount+=webNum(c[2])||line;continue}
-        const sign=isReturn?-1:1;sales+=sign*line;cost+=sign*lineCost;if(isReturn){returns+=line;piecesReturned+=qty;returnTickets.add(folio)}else{piecesSold+=qty;saleTickets.add(folio)}
-        const day=daily.get(date)||{date,sales:0,pieces:0,utility:0,tickets:new Set(),returns:0};day.sales+=sign*line;day.pieces+=sign*qty;day.utility+=sign*(line-lineCost);if(isReturn)day.returns+=line;else day.tickets.add(folio);daily.set(date,day);
-        const us=users.get(user)||{usuario:user,sales:0,pieces:0,tickets:new Set()};us.sales+=sign*line;us.pieces+=sign*qty;if(!isReturn)us.tickets.add(folio);users.set(user,us);
-        const ds=deps.get(dep)||{departamento:dep,sales:0,pieces:0,tickets:new Set()};ds.sales+=sign*line;ds.pieces+=sign*qty;if(!isReturn)ds.tickets.add(folio);deps.set(dep,ds);
-        const key=code||hay,pr=products.get(key)||{key,codigo:code,generica:String(c[4]||''),distintiva:String(c[5]||''),presentacion:String(invItem.presentacion||''),departamento:dep,soldPieces:0,returnedPieces:0,netPieces:0,netSales:0,cost:0,utility:0,margin:0,ticketCount:0,lastSale:'',stock:Number(invItem.stock||0),sparkline:Array(12).fill(0)};
-        if(isReturn)pr.returnedPieces+=qty;else{pr.soldPieces+=qty;pr.lastSale=!pr.lastSale||date>pr.lastSale?date:pr.lastSale}pr.netPieces=pr.soldPieces-pr.returnedPieces;pr.netSales+=sign*line;pr.cost+=sign*lineCost;pr.utility=pr.netSales-pr.cost;if(!isReturn)pr.ticketCount+=1;products.set(key,pr)
-      }
-      const activeDays=[...daily.values()].filter(x=>x.sales||x.pieces).length,utility=sales-cost;
-      const series=[];for(let d=start===a?a:a;d<=b;d=webAddDays(d,1)){const x=daily.get(d)||{date:d,sales:0,pieces:0,utility:0,tickets:new Set(),returns:0};series.push({label:d.slice(5),date:d,sales:Math.round(x.sales*100)/100,pieces:Math.round(x.pieces*100)/100,utility:Math.round(x.utility*100)/100,tickets:x.tickets.size,returns:Math.round(x.returns*100)/100})}
-      const dayLabels=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'],dow=dayLabels.map(label=>({label,sales:0,totalSales:0,averageSales:0,pieces:0,averagePieces:0,tickets:0,occurrences:0,activeDays:0}));
-      for(let d=a;d<=b;d=webAddDays(d,1)){const i=new Date(`${d}T12:00:00`).getDay();dow[i].occurrences+=1}
-      for(const x of daily.values()){const i=new Date(`${x.date}T12:00:00`).getDay();dow[i].sales+=x.sales;dow[i].pieces+=x.pieces;dow[i].tickets+=x.tickets.size;if(Math.abs(x.sales)>0.009||x.tickets.size)dow[i].activeDays+=1}
-      for(const x of dow){x.totalSales=Math.round(x.sales*100)/100;x.sales=x.totalSales;x.averageSales=x.occurrences?Math.round((x.totalSales/x.occurrences)*100)/100:0;x.pieces=Math.round(x.pieces*100)/100;x.averagePieces=x.occurrences?Math.round((x.pieces/x.occurrences)*100)/100:0}
-      const plist=[...products.values()].map(pr=>{pr.margin=pr.netSales?Math.round((pr.utility/pr.netSales)*10000)/100:0;pr.returnRate=pr.soldPieces?pr.returnedPieces/pr.soldPieces*100:0;return pr});
-      return{start:a,end:b,days:webDays(a,b),kpis:{netSales:Math.round(sales*100)/100,tickets:saleTickets.size,returns:Math.round(returns*100)/100,netPieces:Math.round((piecesSold-piecesReturned)*100)/100,utility:Math.round(utility*100)/100,margin:sales?Math.round((utility/sales)*10000)/100:0,averageTicket:saleTickets.size?Math.round(sales/saleTickets.size*100)/100:0,averageDaily:activeDays?Math.round(sales/activeDays*100)/100:0,products:plist.length,activeDays,cancellations,canceledAmount:Math.round(canceledAmount*100)/100},series,dayOfWeek:dow,users:[...users.values()].map(x=>({usuario:x.usuario,sales:x.sales,pieces:x.pieces,tickets:x.tickets.size})),departments:[...deps.values()].map(x=>({departamento:x.departamento,sales:x.sales,pieces:x.pieces,tickets:x.tickets.size})),products:plist}
-    };
-    const current=summarize(start,end),previous=summarize(previousStart,previousEnd),prevMap=new Map(previous.products.map(x=>[x.key,x]));
-    for(const p of current.products){const q=prevMap.get(p.key)||{};p.previousSales=q.netSales||0;p.previousPieces=q.netPieces||0;p.growth=webPct(p.netSales,p.previousSales);p.avgDailyPieces=p.netPieces/Math.max(1,current.days);p.daysInventory=p.avgDailyPieces>0?Math.round((p.stock/p.avgDailyPieces)*10)/10:null;p.daysWithoutSale=p.lastSale?Math.max(0,webDays(p.lastSale,end)-1):null;p.trend=p.previousSales<=0&&p.netSales>0?'PRODUCTO NUEVO':p.growth===null?'PRODUCTO NUEVO':p.growth>=15?'CRECIENTE':p.growth<=-15?'DECRECIENTE':(p.daysWithoutSale!==null&&p.daysWithoutSale>=90?'SIN MOVIMIENTO':'ESTABLE')}
-    current.products.sort((a,b)=>b.netSales-a.netSales);current.alerts=[];
-    for(const p of current.products){const name=[p.generica,p.distintiva,p.presentacion].filter(Boolean).join(' ')||p.codigo;if(p.utility<0)current.alerts.push({type:'PÉRDIDA',severity:'high',codigo:p.codigo,product:name,message:`Utilidad negativa de ${p.utility.toFixed(2)} en el periodo.`});if(p.daysInventory!==null&&p.daysInventory<=7&&p.stock>0)current.alerts.push({type:'POSIBLE DESABASTO',severity:'high',codigo:p.codigo,product:name,message:`Existencia estimada para ${p.daysInventory.toFixed(1)} día(s).`})}
-    const comparisons={};for(const k of ['netSales','tickets','netPieces','utility','margin','averageTicket','averageDaily','returns'])comparisons[k]=webPct(current.kpis[k]||0,previous.kpis[k]||0);
-    return{ok:true,current,previous:{start:previous.start,end:previous.end,days:previous.days,kpis:previous.kpis},comparisons,options:{users:[...new Set(allK.map(r=>webNorm(webKardexUsuario(webCells(r)))).filter(Boolean))].sort(),departments:[...departments].sort()},meta:{generatedAt:new Date().toISOString(),rowsScanned:allK.length,operations:allK.length,canceledFolios:0,elapsedMs:1,source:'Espejo Web · Kardex + Inventario publicados por central',repairedRows:0,repairCandidates:0,totalKardexRows:allK.length,invalidDateRows:0,totalSaleRows:allK.filter(r=>/VENTA/.test(webNorm(webCells(r)[7]))).length,availableStart:available[0]||'',availableEnd:available[available.length-1]||'',legacyUsed:false}}
+    if(!window.MacroxelWebSalesTrends?.build)return {ok:false,error:'No se cargó el motor actualizado de Tendencias. Recarga el visor.'};
+    return window.MacroxelWebSalesTrends.build({kardexRows:webRows('tabla-kardex'),inventoryRows:webRows('tabla-inventario'),registryRows:webRows('tabla-registros-sanitarios'),payload});
   }
 
   buildDevice();watch();
@@ -7484,9 +7464,16 @@ function webKardexRows(payload={}){
   window.__macroxelPersistenceRestored=true;
   document.addEventListener('DOMContentLoaded',()=>document.dispatchEvent(new CustomEvent('macroxel-persistence-ready',{detail:{ok:true,web:true}})),{once:true});
   async function refrescarEspejoWebAhora(){
-    try{await loadConfig();await syncNow({forcePush:false})}
-    catch(_){setStatus('Espejo web · sistema principal no disponible','offline')}
+    try{
+      await loadConfig();
+      // A manual refresh waits for the ongoing atomic read rather than displaying
+      // zeros because the previous round is still downloading blocks.
+      const deadline=Date.now()+18000;
+      while(WEB.syncBusy && Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,150));
+      return await syncNow({forcePush:false});
+    }catch(_){setStatus('Espejo web · sistema principal no disponible','offline');return {ok:false}}
   }
+  WEB.refresh=refrescarEspejoWebAhora;
   async function comprobarCodigoWebActual(){
     try{
       const u=new URL(location.href);u.searchParams.set('mxcode',String(Date.now()));u.hash='';
@@ -7510,9 +7497,9 @@ function webKardexRows(payload={}){
   loadConfig().then(async()=>{
     WEB.ready=true;
     try{await syncNow({forcePush:false})}catch(_){setStatus('Espejo web · sistema principal no disponible','offline')}
-    WEB.timer=setInterval(()=>syncNow({forcePush:false}).catch(()=>{}),800);
+    WEB.timer=setInterval(()=>{if(!document.hidden)syncNow({forcePush:false}).catch(()=>{})},5000);
     WEB.configTimer=setInterval(()=>refrescarEspejoWebAhora().catch(()=>{}),15000);
-    WEB.codeTimer=setInterval(()=>comprobarCodigoWebActual().catch(()=>{}),30000);
+    WEB.codeTimer=setInterval(()=>{if(!document.hidden)comprobarCodigoWebActual().catch(()=>{})},120000);
     comprobarCodigoWebActual().catch(()=>{});
     window.dispatchEvent(new CustomEvent('macroxel-webmirror-ready',{detail:{linked:WEB.linked,connectedToPrincipal:WEB.connectedToPrincipal,config:WEB.config}}));
   });
@@ -46614,7 +46601,7 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
         el.dataset.resumenListener = '1';
         el.addEventListener(evento, handler);
       };
-      enlazar('btn-actualizar-resumen', 'click', ejecutar);
+      enlazar('btn-actualizar-resumen', 'click', async()=>{await window.MacroxelWebMirror?.refresh?.();ejecutar();});
       enlazar('resumen-fecha', 'change', ejecutar);
       enlazar('resumen-usuario', 'change', ejecutar);
       enlazar('btn-resumen-hoy', 'click', () => {
@@ -46622,7 +46609,7 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
         if (f) f.value = fechaISOActualResumen();
         ejecutar();
       });
-      enlazar('btn-resumen-firebase', 'click', () => subirResumenFirebase('MANUAL', { silencioso: false }));
+      enlazar('btn-resumen-firebase', 'click', async()=>{await window.MacroxelWebMirror?.refresh?.();ejecutar();});
       enlazar('btn-resumen-regresar', 'click', showMainMenu);
       marcarResumenDiaPendiente();
     }
@@ -47493,6 +47480,8 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
         previousEnd: previous.end,
         user: document.getElementById('tendencias-usuario')?.value || 'TODOS',
         department: document.getElementById('tendencias-departamento')?.value || 'TODOS',
+        supplier: document.getElementById('tendencias-proveedor')?.value || 'TODOS',
+        titular: document.getElementById('tendencias-titular')?.value || 'TODOS',
         productSearch: String(document.getElementById('tendencias-producto')?.value || '').trim().toUpperCase()
       };
     }
@@ -47549,6 +47538,8 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
       };
       llenar('tendencias-usuario', datos?.options?.users || [], document.getElementById('tendencias-usuario')?.value);
       llenar('tendencias-departamento', datos?.options?.departments || [], document.getElementById('tendencias-departamento')?.value);
+      llenar('tendencias-proveedor',datos?.options?.suppliers||[],document.getElementById('tendencias-proveedor')?.value);
+      llenar('tendencias-titular',datos?.options?.titulares||[],document.getElementById('tendencias-titular')?.value);
     }
 
     function renderKpisTendencias(datos) {
@@ -47767,6 +47758,7 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
       if (Number(actual.kpis?.tickets || 0) === 0 && meta.availableStart && meta.availableEnd) {
         partesFuente.push(`HISTORIAL DISPONIBLE: ${formatoFechaTendencia(meta.availableStart)} A ${formatoFechaTendencia(meta.availableEnd)}`);
       }
+      if(datos.filters?.titular && datos.filters.titular!=='TODOS')partesFuente.push('TITULAR (LABORATORIO): '+datos.filters.titular);
       asignarTextoResumen('tendencias-fuente', partesFuente.join(' · '));
       asignarTextoResumen('tendencias-grafica-sub', `${formatoFechaTendencia(actual.start)} A ${formatoFechaTendencia(actual.end)} · ${Number(actual.kpis?.activeDays || 0)} DÍA(S) CON MOVIMIENTO`);
     }
@@ -47812,7 +47804,7 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
         // Compatibilidad para instalaciones que conservaron un rango rápido del día
         // anterior o cuyo reloj se cambió. Si hay ventas fuera del rango rápido,
         // se alinea una sola vez con la fecha más reciente del Kardex.
-        if (debeAlinearTendenciasConHistorial(datos, filtros)) {
+        if ((!filtros.titular||filtros.titular==='TODOS') && (!filtros.supplier||filtros.supplier==='TODOS') && debeAlinearTendenciasConHistorial(datos, filtros)) {
           const ultimaFecha = datos.meta.availableEnd;
           sincronizarPeriodoRapidoTendencias({ referenciaISO: ultimaFecha, forzar: true });
           filtros = filtrosTendenciasVentas({ sincronizarRapido: false });
@@ -47848,7 +47840,7 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
 
     function filasExcelProductosTendencias() {
       return productosOrdenadosTendencias().map(p => [
-        p.codigo || '', nombreProductoTendencia(p), p.presentacion || '', p.departamento || '',
+        p.codigo || '', nombreProductoTendencia(p), p.presentacion || '', p.departamento || '', p.titular || 'SIN TITULAR REGISTRADO',
         Number(p.soldPieces || 0).toFixed(2), Number(p.returnedPieces || 0).toFixed(2), Number(p.netPieces || 0).toFixed(2),
         Number(p.netSales || 0).toFixed(2), Number(p.cost || 0).toFixed(2), Number(p.utility || 0).toFixed(2), Number(p.margin || 0).toFixed(2) + '%',
         p.ticketCount || 0, p.previousSales || 0, p.growth === null || p.growth === undefined ? 'NUEVO' : Number(p.growth).toFixed(2) + '%',
@@ -47859,9 +47851,10 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
 
     function exportarTendenciasExcel() {
       const d = tendenciasVentasDatos;
-      if (!d?.ok) { alert('PRIMERO CALCULA LAS TENDENCIAS.'); return; }
+      if (!d?.ok || tendenciasVentasPendiente) { alert('APLICA LOS FILTROS ANTES DE GENERAR EL REPORTE.'); return; }
       const k = d.current.kpis || {};
       const resumen = [
+        ['TITULAR (LABORATORIO)',d.filters?.titular||'TODOS'],['PROVEEDOR',d.filters?.supplier||'TODOS'],
         ['PERIODO', `${d.current.start} A ${d.current.end}`], ['PERIODO ANTERIOR', `${d.previous.start} A ${d.previous.end}`],
         ['VENTAS NETAS', Number(k.netSales || 0).toFixed(2)], ['UTILIDAD', Number(k.utility || 0).toFixed(2)], ['MARGEN', Number(k.margin || 0).toFixed(2) + '%'],
         ['PIEZAS NETAS', Number(k.netPieces || 0).toFixed(2)], ['TICKETS', k.tickets || 0], ['TICKET PROMEDIO', Number(k.averageTicket || 0).toFixed(2)],
@@ -47870,7 +47863,9 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
       descargarXLSXMultiHoja(`TENDENCIAS_VENTAS_${d.current.start}_${d.current.end}.xlsx`, [
         { nombre:'RESUMEN', encabezados:['INDICADOR','VALOR'], filas:resumen },
         { nombre:'SERIE DE VENTAS', encabezados:['FECHA / PERIODO','VENTA NETA','UTILIDAD','PIEZAS','TICKETS','DEVOLUCIONES'], filas:(d.current.series || []).map(x => [x.date || x.label, x.sales, x.utility, x.pieces, x.tickets, x.returns]) },
-        { nombre:'PRODUCTOS', encabezados:['CÓDIGO','PRODUCTO','PRESENTACIÓN','DEPARTAMENTO','PIEZAS VENDIDAS','DEVUELTAS','PIEZAS NETAS','VENTA NETA','COSTO','UTILIDAD','MARGEN','TICKETS','VENTA ANTERIOR','CRECIMIENTO','TENDENCIA','EXISTENCIA','DÍAS INVENTARIO','ÚLTIMA VENTA','DÍAS SIN VENTA'], filas:filasExcelProductosTendencias() },
+        { nombre:'PRODUCTOS', encabezados:['CÓDIGO','PRODUCTO','PRESENTACIÓN','DEPARTAMENTO','TITULAR (LABORATORIO)','PIEZAS VENDIDAS','DEVUELTAS','PIEZAS NETAS','VENTA NETA','COSTO','UTILIDAD','MARGEN','TICKETS','VENTA ANTERIOR','CRECIMIENTO','TENDENCIA','EXISTENCIA','DÍAS INVENTARIO','ÚLTIMA VENTA','DÍAS SIN VENTA'], filas:filasExcelProductosTendencias() },
+        ...[[ 'MES', d.current.monthly ],[ 'SEMANA', d.current.weekly ]].map(([nombre,rows])=>({nombre,encabezados:['PERIODO','PIEZAS NETAS','VENTA NETA','DEVOLUCIONES','COSTO','UTILIDAD','MARGEN %','TICKETS'],filas:(rows||[]).map(x=>[x.period,x.netPieces,x.netSales,x.returns,x.cost,x.utility,x.margin,x.tickets])})),
+        ...[[ 'PRODUCTO MES', d.current.monthlyProducts ],[ 'PRODUCTO SEMANA', d.current.weeklyProducts ]].map(([nombre,rows])=>({nombre,encabezados:['PERIODO','CÓDIGO','PRODUCTO','TITULAR (LABORATORIO)','PROVEEDOR','PIEZAS NETAS','VENTA NETA','COSTO','UTILIDAD'],filas:(rows||[]).map(x=>[x.period,x.codigo,x.producto,x.titular||'SIN TITULAR REGISTRADO',x.proveedor,x.netPieces,x.netSales,x.cost,x.utility])})),
         { nombre:'ALERTAS', encabezados:['TIPO','NIVEL','CÓDIGO','PRODUCTO','DETALLE'], filas:(d.current.alerts || []).map(a => [a.type,a.severity,a.codigo,a.product,a.message]) },
         { nombre:'DEPARTAMENTOS', encabezados:['DEPARTAMENTO','VENTA NETA','PIEZAS','TICKETS'], filas:(d.current.departments || []).map(x => [x.departamento,x.sales,x.pieces,x.tickets]) },
         { nombre:'USUARIOS', encabezados:['USUARIO','VENTA NETA','PIEZAS','TICKETS'], filas:(d.current.users || []).map(x => [x.usuario,x.sales,x.pieces,x.tickets]) }
@@ -47879,12 +47874,12 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
 
     async function exportarTendenciasPDF() {
       const d = tendenciasVentasDatos;
-      if (!d?.ok) { alert('PRIMERO CALCULA LAS TENDENCIAS.'); return; }
+      if (!d?.ok || tendenciasVentasPendiente) { alert('APLICA LOS FILTROS ANTES DE GENERAR EL REPORTE.'); return; }
       const k = d.current.kpis || {};
       const farmacia = obtenerDatosFarmaciaActuales();
       const productos = productosOrdenadosTendencias().slice(0, 35);
       const alertas = (d.current.alerts || []).slice(0, 30);
-      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Tendencias de ventas</title><style>body{font-family:Arial,sans-serif;margin:22px;color:#102f49}h1{font-size:21px;margin:0;text-transform:uppercase}p{font-size:11px;color:#5a6d7c}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0}.kpi{border:1px solid #cad7e2;border-radius:8px;padding:7px}.kpi span{display:block;font-size:8px;color:#657887;text-transform:uppercase;font-weight:bold}.kpi strong{display:block;font-size:14px;margin-top:4px}h2{font-size:13px;margin:15px 0 6px;color:#0b4e7e}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #cfd9e2;padding:4px;text-align:left}th{background:#eaf3fa}.alerta{border-left:4px solid #c57a00;padding:5px 8px;margin:5px 0;background:#fffaf1;font-size:9px}.firmas{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:28px}.firma{border-top:1px solid #222;text-align:center;padding-top:5px;font-size:9px}@media print{body{margin:12mm}}</style></head><body><h1>Tendencias de ventas</h1><p>${escapeHTML(farmacia.nombre || 'MACROXEL FARMACONTROL')} · ${escapeHTML(d.current.start)} A ${escapeHTML(d.current.end)} · COMPARADO CON ${escapeHTML(d.previous.start)} A ${escapeHTML(d.previous.end)}</p><div class="kpis">${[['VENTA NETA',dinero(k.netSales)],['UTILIDAD',dinero(k.utility)],['MARGEN',Number(k.margin||0).toFixed(2)+'%'],['PIEZAS',String(k.netPieces||0)],['TICKETS',String(k.tickets||0)],['TICKET PROMEDIO',dinero(k.averageTicket)],['DEVOLUCIONES',dinero(k.returns)],['CANCELACIONES',String(k.cancellations||0)],['PROMEDIO DIARIO',dinero(k.averageDaily)],['PRODUCTOS',String(k.products||0)]].map(x=>`<div class="kpi"><span>${escapeHTML(x[0])}</span><strong>${escapeHTML(x[1])}</strong></div>`).join('')}</div><h2>Productos principales</h2><table><thead><tr><th>Código</th><th>Producto</th><th>Piezas</th><th>Venta</th><th>Utilidad</th><th>Crecimiento</th><th>Tendencia</th><th>Existencia</th><th>Días inventario</th></tr></thead><tbody>${productos.map(p=>`<tr><td>${escapeHTML(p.codigo||'-')}</td><td>${escapeHTML(nombreProductoTendencia(p))}</td><td>${escapeHTML(String(p.netPieces||0))}</td><td>${escapeHTML(dinero(p.netSales||0))}</td><td>${escapeHTML(dinero(p.utility||0))}</td><td>${escapeHTML(p.growth===null||p.growth===undefined?'NUEVO':Number(p.growth).toFixed(2)+'%')}</td><td>${escapeHTML(p.trend||'')}</td><td>${escapeHTML(String(p.stock||0))}</td><td>${escapeHTML(p.daysInventory===null||p.daysInventory===undefined?'-':Number(p.daysInventory).toFixed(1))}</td></tr>`).join('')}</tbody></table><h2>Alertas principales</h2>${alertas.length?alertas.map(a=>`<div class="alerta"><b>${escapeHTML(a.type||'ALERTA')} · ${escapeHTML(a.product||'')}</b><br>${escapeHTML(a.message||'')}</div>`).join(''):'<p>Sin alertas detectadas.</p>'}<div class="firmas"><div class="firma">ELABORÓ</div><div class="firma">REVISÓ</div></div></body></html>`;
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Tendencias de ventas</title><style>body{font-family:Arial,sans-serif;margin:22px;color:#102f49}h1{font-size:21px;margin:0;text-transform:uppercase}p{font-size:11px;color:#5a6d7c}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0}.kpi{border:1px solid #cad7e2;border-radius:8px;padding:7px}.kpi span{display:block;font-size:8px;color:#657887;text-transform:uppercase;font-weight:bold}.kpi strong{display:block;font-size:14px;margin-top:4px}h2{font-size:13px;margin:15px 0 6px;color:#0b4e7e}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #cfd9e2;padding:4px;text-align:left}th{background:#eaf3fa}.alerta{border-left:4px solid #c57a00;padding:5px 8px;margin:5px 0;background:#fffaf1;font-size:9px}.firmas{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:28px}.firma{border-top:1px solid #222;text-align:center;padding-top:5px;font-size:9px}@media print{body{margin:12mm}}</style></head><body><h1>Tendencias de ventas</h1><p>${escapeHTML(farmacia.nombre || 'MACROXEL FARMACONTROL')} · ${escapeHTML(d.current.start)} A ${escapeHTML(d.current.end)} · COMPARADO CON ${escapeHTML(d.previous.start)} A ${escapeHTML(d.previous.end)} · TITULAR (LABORATORIO): ${escapeHTML(d.filters?.titular||'TODOS')}</p><div class="kpis">${[['VENTA NETA',dinero(k.netSales)],['UTILIDAD',dinero(k.utility)],['MARGEN',Number(k.margin||0).toFixed(2)+'%'],['PIEZAS',String(k.netPieces||0)],['TICKETS',String(k.tickets||0)],['TICKET PROMEDIO',dinero(k.averageTicket)],['DEVOLUCIONES',dinero(k.returns)],['CANCELACIONES',String(k.cancellations||0)],['PROMEDIO DIARIO',dinero(k.averageDaily)],['PRODUCTOS',String(k.products||0)]].map(x=>`<div class="kpi"><span>${escapeHTML(x[0])}</span><strong>${escapeHTML(x[1])}</strong></div>`).join('')}</div><h2>Productos principales</h2><table><thead><tr><th>Código</th><th>Producto</th><th>Piezas</th><th>Venta</th><th>Utilidad</th><th>Crecimiento</th><th>Tendencia</th><th>Existencia</th><th>Días inventario</th></tr></thead><tbody>${productos.map(p=>`<tr><td>${escapeHTML(p.codigo||'-')}</td><td>${escapeHTML(nombreProductoTendencia(p))}</td><td>${escapeHTML(String(p.netPieces||0))}</td><td>${escapeHTML(dinero(p.netSales||0))}</td><td>${escapeHTML(dinero(p.utility||0))}</td><td>${escapeHTML(p.growth===null||p.growth===undefined?'NUEVO':Number(p.growth).toFixed(2)+'%')}</td><td>${escapeHTML(p.trend||'')}</td><td>${escapeHTML(String(p.stock||0))}</td><td>${escapeHTML(p.daysInventory===null||p.daysInventory===undefined?'-':Number(p.daysInventory).toFixed(1))}</td></tr>`).join('')}</tbody></table><h2>Alertas principales</h2>${alertas.length?alertas.map(a=>`<div class="alerta"><b>${escapeHTML(a.type||'ALERTA')} · ${escapeHTML(a.product||'')}</b><br>${escapeHTML(a.message||'')}</div>`).join(''):'<p>Sin alertas detectadas.</p>'}<div class="firmas"><div class="firma">ELABORÓ</div><div class="firma">REVISÓ</div></div></body></html>`;
       const resultado = await guardarPdfOrganizado(html, 'Reportes financieros', { title:'Tendencias de ventas', fileName:`TENDENCIAS_VENTAS_${d.current.start}_${d.current.end}.pdf`, pageSize:'Letter', landscape:true, width:1150, height:760 });
       if (resultado?.ok) notificarSistema('REPORTE DE TENDENCIAS GUARDADO EN PDF.', 'Tendencias de ventas');
       else if (!resultado?.canceled) notificarSistema(`NO SE PUDO GUARDAR EL PDF. ${String(resultado?.error || '')}`, 'Tendencias de ventas');
@@ -47924,7 +47919,9 @@ REVISA EL ACCESO SEGURO Y LAS REGLAS DE FIREBASE. SI APARECE HTTP 401/403, PUBLI
         cargarTendenciasVentas(true);
       };
 
-      document.getElementById('btn-tendencias-actualizar')?.addEventListener('click', ejecutarAnalisis);
+      document.getElementById('btn-tendencias-actualizar')?.addEventListener('click', async()=>{await window.MacroxelWebMirror?.refresh?.();ejecutarAnalisis();});
+      document.getElementById('btn-tendencias-limpiar')?.addEventListener('click',()=>{for(const id of ['tendencias-usuario','tendencias-departamento','tendencias-proveedor','tendencias-titular']){const el=document.getElementById(id);if(el)el.value='TODOS';}const product=document.getElementById('tendencias-producto');if(product)product.value='';if(periodo)periodo.value='30';ejecutarAnalisis();});
+      for(const id of ['tendencias-usuario','tendencias-departamento','tendencias-proveedor','tendencias-titular','tendencias-producto'])document.getElementById(id)?.addEventListener('change',marcarTendenciasVentasPendientes);
       document.getElementById('btn-tendencias-aplicar')?.addEventListener('click', ejecutarAnalisis);
       document.getElementById('tendencias-producto')?.addEventListener('keydown', e => {
         if (e.key !== 'Enter') return;
